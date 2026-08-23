@@ -1,42 +1,52 @@
-# TalentBliss
+# TalentBliss Platform
 
-TalentBliss is a self-hosted job portal with a public, reproducible monorepo. GitHub provides source control, CI, parallel scraping, release artifacts, and controlled deployment. The production website, API, authentication, uploads, and PostgreSQL database run on the Oracle server.
+Self-hosted full-stack job portal with a React frontend, Express API, PostgreSQL persistence, Python ingestion pipeline, CI, and controlled production deployment.
 
 ## Architecture
 
 ```text
-GitHub Actions                         Oracle server
+GitHub Actions                         Production server
 -----------------------------          -----------------------------
 CI, tests, builds                      React production assets
-parallel JOIN scraping       ----->    Node.js API on 127.0.0.1:3000
-validated feed artifacts               PostgreSQL on localhost:5432
+parallel job ingestion       ----->    Express API on localhost
+validated feed artifacts               PostgreSQL
 protected release deploy               server-managed user sessions
                                        Cloudflare Tunnel
 ```
 
-GitHub never connects directly to PostgreSQL. The scraper sends one compressed, authenticated, idempotent feed to the internal import endpoint after every matrix shard and the combine stage succeed.
+GitHub does not connect directly to PostgreSQL. External job feeds are validated first and then published through an authenticated, idempotent import API.
 
 ## Repository layout
 
 ```text
 apps/
   web/                  React/Vite frontend
-  api/                  Express API and self-hosted authentication
+  api/                  Express API and authentication
 database/
   migrations/           versioned PostgreSQL schema
-pipeline/               Python JOIN scraper and API publisher
+pipeline/               Python ingestion/publishing package
 deployment/
-  scripts/              bootstrap, backup, atomic release installer
-  systemd/              production service and timer units
+  scripts/              bootstrap, backup, and release tooling
+  systemd/              service and timer units
 docs/                   architecture, security, and deployment guides
-.github/workflows/       CI, scraper, and protected production release
+.github/workflows/       CI and protected deployment workflows
 ```
+
+## Tech stack
+
+- React / Vite
+- Node.js / Express
+- PostgreSQL
+- Python
+- GitHub Actions
+- systemd
+- Cloudflare Tunnel
 
 ## Local requirements
 
-- Node.js 22 or newer
+- Node.js 22+
 - npm
-- Python 3.11 or newer
+- Python 3.11+
 - PostgreSQL 17
 
 ## Local setup
@@ -55,7 +65,7 @@ In a second terminal:
 npm run dev:web
 ```
 
-The Vite development server proxies `/api` to `127.0.0.1:3000`.
+The Vite development server proxies `/api` to the local API process.
 
 ## Verification
 
@@ -66,57 +76,42 @@ npm run test:pipeline
 npm run build
 ```
 
-The API integration test creates a temporary real PostgreSQL database and verifies registration, role onboarding, recruiter job creation, candidate saving and applying, application-status updates, protected sessions, and idempotent pipeline imports.
+The API integration tests exercise registration, role onboarding, recruiter job creation, saved jobs, applications, status changes, protected sessions, and idempotent pipeline imports against a temporary PostgreSQL database.
 
-## Authentication
+## Authentication and security
 
-TalentBliss no longer requires Clerk. Authentication uses:
+TalentBliss uses:
 
-- Argon2id password hashes
-- opaque random session tokens
-- hashed session tokens in PostgreSQL
-- Secure/HttpOnly cookies in production
-- CSRF tokens and origin checks
-- role and ownership authorization in the API
+- Argon2id password hashes;
+- opaque random session tokens;
+- hashed session tokens in PostgreSQL;
+- Secure/HttpOnly cookies in production;
+- CSRF tokens and origin checks; and
+- role/ownership authorization in the API.
 
-Email verification and password-reset delivery are not implemented yet. They should be completed before opening unrestricted public registration.
+Email verification and password-reset delivery are not yet implemented and should be completed before unrestricted public registration.
 
-## Data
+## Data model
 
-TalentBliss no longer requires Supabase. PostgreSQL owns users, companies, jobs, saved jobs, applications, sessions, and pipeline audit history. Existing Clerk/Supabase production records have not yet been migrated; migration tooling must be prepared from an authoritative export before decommissioning either service.
+PostgreSQL owns users, companies, jobs, saved jobs, applications, sessions, and pipeline audit history. Job imports are handled through authenticated API batches rather than direct database access from GitHub Actions.
 
-## GitHub configuration
+The broader ingestion flow is split across:
 
-Public pull requests receive no production secrets. The optional protected `production` environment uses:
+- `join_companies` for company discovery;
+- `job-scraping-pipeline` for job collection; and
+- `talentbliss-job-ingestion` for validated publication into TalentBliss.
 
-Variables:
+## Production configuration
 
-```text
-ENABLE_ORACLE_DEPLOY
-ORACLE_HOST
-ORACLE_USER
-TALENTBLISS_API_URL
-```
+Public pull requests receive no production secrets. Deployment/import behavior is protected by GitHub environment configuration and explicit enablement variables.
 
-Secrets:
-
-```text
-ORACLE_SSH_PRIVATE_KEY
-DEPLOY_KNOWN_HOSTS
-PIPELINE_IMPORT_TOKEN
-```
-
-The established production data flow remains in `Perinban/join_companies`, `Perinban/WebScrapJobs`, and `Perinban/job-data-processing`. Google Drive credentials stay in the scraper/data-processing repositories; TalentBliss receives only authenticated, validated job batches.
-
-## Documentation
+See the detailed documentation before changing production infrastructure:
 
 - `docs/architecture.md`
 - `docs/security.md`
 - `docs/deployment.md`
 - `CONTRIBUTING.md`
 - `SECURITY.md`
-
-No Oracle deployment is performed merely by cloning or testing this repository. Production jobs remain disabled until the corresponding GitHub environment variables are explicitly enabled.
 
 ## License
 
