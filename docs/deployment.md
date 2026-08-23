@@ -95,7 +95,7 @@ PIPELINE_IMPORT_TOKEN
 
 ## Pipeline publishing behavior
 
-The established pipeline is maintained in three repositories: `Perinban/join_companies`, `Perinban/job-scraping-pipeline`, and `Perinban/talentbliss-job-ingestion`. The scraper archives the combined feed in Google Drive. The data-processing repository downloads that feed, filters invalid records, deduplicates source URLs, enforces a minimum-job safety threshold, and sends bounded gzip batches to TalentBliss. Oracle records each completed batch, and missing imported jobs are deleted only after an explicit finalize request confirms that every expected batch arrived. Imported companies with no remaining jobs are deleted in the same transaction.
+The established pipeline is maintained in three repositories: `Perinban/join-company-discovery`, `Perinban/job-scraping-pipeline`, and `Perinban/talentbliss-job-ingestion`. The scraper archives the combined feed in Google Drive. The data-processing repository downloads that feed, filters invalid records, deduplicates source URLs, enforces a minimum-job safety threshold, and sends bounded gzip batches to TalentBliss. Oracle records each completed batch, and missing imported jobs are deleted only after an explicit finalize request confirms that every expected batch arrived. Imported companies with no remaining jobs are deleted in the same transaction.
 
 ## Release behavior
 

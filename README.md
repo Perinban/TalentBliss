@@ -1,4 +1,4 @@
-# TalentBliss Platform
+# TalentBliss
 
 Self-hosted full-stack job portal with a React frontend, Express API, PostgreSQL persistence, Python ingestion pipeline, CI, and controlled production deployment.
 
