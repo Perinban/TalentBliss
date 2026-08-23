@@ -4,7 +4,7 @@ The Python package under `src/pipeline` provides local validation, scraping, fee
 
 The active production data pipeline remains split across the existing repositories:
 
-1. `Perinban/join_companies` refreshes the JOIN company catalog.
+1. `Perinban/join-company-discovery` refreshes the JOIN company catalog.
 2. `Perinban/job-scraping-pipeline` scrapes jobs and archives `job_summary.json` in Google Drive.
 3. `Perinban/talentbliss-job-ingestion` downloads that Drive feed, filters invalid records, and publishes idempotent batches to the TalentBliss API.
 
